@@ -18,7 +18,12 @@ public class MotdManager {
     private Connection connection;
     private final String databaseUrl;
     private final Random random = new Random();
-    
+
+    private record ActiveMotd(String message, long expiryTime) {}
+
+    // The server list is pinged from the network threads and by anyone who likes. A ping must not cost a query.
+    private volatile List<ActiveMotd> pingMotds = List.of();
+
     // Pattern to validate MOTD messages - allow letters, numbers, spaces, basic punctuation, and color codes
     private static final Pattern VALID_MOTD_PATTERN = Pattern.compile("^[a-zA-Z0-9\\s&§\\-_.!?,:;()\\[\\]{}\"']+$");
     private static final String DEFAULT_SECOND_LINE = "§bLike minecraftonline except worse";
@@ -37,6 +42,7 @@ public class MotdManager {
             Class.forName("org.sqlite.JDBC");
             this.connection = DriverManager.getConnection(databaseUrl);
             initialiseDatabase();
+            refreshPingMotds();
         } catch (SQLException e) {
             plugin.getLogger().log(Level.SEVERE, "Failed to connect to SQLite database for MOTDs: " + e.getMessage(), e);
         } catch (ClassNotFoundException e) {
@@ -121,6 +127,7 @@ public class MotdManager {
             pstmt.setLong(5, expiryTime);
 
             int affectedRows = pstmt.executeUpdate();
+            refreshPingMotds();
             return affectedRows > 0;
         } catch (SQLException e) {
             plugin.getLogger().log(Level.SEVERE, "Could not add MOTD purchase for " + playerUuid + ": " + e.getMessage(), e);
@@ -128,36 +135,34 @@ public class MotdManager {
         }
     }
 
-    public List<String> getActiveMotds() {
-        List<String> activeMotds = new ArrayList<>();
-        long now = Instant.now().getEpochSecond();
-        
-        // Always include the default message
-        activeMotds.add(DEFAULT_SECOND_LINE);
-        
-        String sql = "SELECT motd_message FROM motd_purchases WHERE is_active = 1 AND expiry_time > ? ORDER BY purchase_time DESC";
+    private void refreshPingMotds() {
+        List<ActiveMotd> active = new ArrayList<>();
+        String sql = "SELECT motd_message, expiry_time FROM motd_purchases WHERE is_active = 1 AND expiry_time > ?";
         try (PreparedStatement pstmt = connection.prepareStatement(sql)) {
-            pstmt.setLong(1, now);
+            pstmt.setLong(1, Instant.now().getEpochSecond());
             try (ResultSet rs = pstmt.executeQuery()) {
                 while (rs.next()) {
-                    activeMotds.add(rs.getString("motd_message"));
+                    active.add(new ActiveMotd(rs.getString("motd_message"), rs.getLong("expiry_time")));
                 }
             }
         } catch (SQLException e) {
             plugin.getLogger().log(Level.SEVERE, "Could not retrieve active MOTDs: " + e.getMessage(), e);
+            return;
         }
-        
-        return activeMotds;
+        pingMotds = List.copyOf(active);
     }
 
     public String getRandomMotd() {
-        List<String> activeMotds = getActiveMotds();
-        if (activeMotds.isEmpty()) {
-            return FIRST_LINE + "\n" + DEFAULT_SECOND_LINE;
+        long now = Instant.now().getEpochSecond();
+        List<String> secondLines = new ArrayList<>();
+        // Always include the default message
+        secondLines.add(DEFAULT_SECOND_LINE);
+        for (ActiveMotd motd : pingMotds) {
+            if (motd.expiryTime() > now) {
+                secondLines.add(motd.message());
+            }
         }
-
-        String selectedSecondLine = activeMotds.get(random.nextInt(activeMotds.size()));
-        return FIRST_LINE + "\n" + selectedSecondLine;
+        return FIRST_LINE + "\n" + secondLines.get(random.nextInt(secondLines.size()));
     }
 
     public void cleanupExpiredMotds() {
@@ -168,6 +173,7 @@ public class MotdManager {
             int expiredCount = pstmt.executeUpdate();
             if (expiredCount > 0) {
                 plugin.getLogger().info("Marked " + expiredCount + " MOTDs as expired.");
+                refreshPingMotds();
             }
         } catch (SQLException e) {
             plugin.getLogger().log(Level.SEVERE, "Could not cleanup expired MOTDs: " + e.getMessage(), e);

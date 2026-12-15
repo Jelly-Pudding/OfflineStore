@@ -465,21 +465,19 @@ public class ShopCommand implements CommandExecutor, TabCompleter {
              player.sendMessage(Component.text("Error: Could not access PlayerDataManager.").color(NamedTextColor.RED));
              return;
         }
-        // Load data async and show info in callback
-        playerDataManager.loadPlayerData(player, currentHearts -> {
-            int maxHearts = slApi.getPlayerMaxHearts(player.getUniqueId());
-            player.sendMessage(Component.text("---- Heart Info ----").color(NamedTextColor.GOLD));
-            player.sendMessage(Component.text("Your current hearts: " + currentHearts + " / " + maxHearts).color(NamedTextColor.YELLOW));
-            if (currentHearts < maxHearts) {
-                player.sendMessage(Component.text("You can buy more hearts").color(NamedTextColor.GREEN));
-                player.sendMessage(Component.text("Use ")
-                        .append(Component.text("/shop heart buy", NamedTextColor.AQUA).clickEvent(ClickEvent.suggestCommand("/shop heart buy")))
-                        .append(Component.text(" to purchase 1 heart for " + heartCost + " tokens.")));
-            } else {
-                player.sendMessage(Component.text("You are at the maximum number of hearts!").color(NamedTextColor.GREEN));
-            }
-            player.sendMessage(Component.text("------------------").color(NamedTextColor.GOLD));
-        });
+        int currentHearts = playerDataManager.getPlayerHearts(player.getUniqueId());
+        int maxHearts = slApi.getPlayerMaxHearts(player.getUniqueId());
+        player.sendMessage(Component.text("---- Heart Info ----").color(NamedTextColor.GOLD));
+        player.sendMessage(Component.text("Your current hearts: " + currentHearts + " / " + maxHearts).color(NamedTextColor.YELLOW));
+        if (currentHearts < maxHearts) {
+            player.sendMessage(Component.text("You can buy more hearts").color(NamedTextColor.GREEN));
+            player.sendMessage(Component.text("Use ")
+                    .append(Component.text("/shop heart buy", NamedTextColor.AQUA).clickEvent(ClickEvent.suggestCommand("/shop heart buy")))
+                    .append(Component.text(" to purchase 1 heart for " + heartCost + " tokens.")));
+        } else {
+            player.sendMessage(Component.text("You are at the maximum number of hearts!").color(NamedTextColor.GREEN));
+        }
+        player.sendMessage(Component.text("------------------").color(NamedTextColor.GOLD));
     }
 
     private void buyHeart(Player player, SimpleLifesteal slApi, TokenManager tokenManager, int heartCost) {

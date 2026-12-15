@@ -15,7 +15,7 @@ A token-powered shop that lets players spend SimpleVote tokens on cosmetic and s
 1. Players earn tokens through SimpleVote and spend them in `/shop` across three categories: **colour**, **heart**, and **motd**.
 2. Colours are purchased once and owned permanently. Players can switch between any colours they own at any time with `/shop colour set <colour>`.
 3. Hearts cost a flat token amount per heart. The purchase calls the SimpleLifesteal API directly and refunds tokens if the operation fails.
-4. MOTD messages are purchased for a set duration (day, week, or month). The server list second line is drawn randomly from all active purchased MOTDs, falling back to the default slogan when none are active.
+4. MOTD messages are purchased for a set duration (day, week, or month). The server list second line is drawn randomly from the default slogan and every active purchased MOTD.
 5. Expired MOTDs are cleaned up automatically on a background timer that runs every hour.
 
 ## Commands
@@ -34,7 +34,7 @@ A token-powered shop that lets players spend SimpleVote tokens on cosmetic and s
 | `/shop motd my` | Show your currently active MOTD message |
 | `/rules` | Display the server rules |
 | `/help [page]` | Display server help across five pages |
-| `/kill` | Kill yourself |
+| `/kill` | Kill yourself. With arguments it runs the vanilla command for those allowed to use it |
 | `/donate` | Show the token store link |
 | `/discord` | Show a clickable Discord invite link |
 | `/plugins` | Show server plugin information |
