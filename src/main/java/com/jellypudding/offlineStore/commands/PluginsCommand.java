@@ -1,6 +1,7 @@
 package com.jellypudding.offlineStore.commands;
 
 import com.jellypudding.offlineStore.OfflineStore;
+import com.jellypudding.offlineStore.Website;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.event.ClickEvent;
 import net.kyori.adventure.text.event.HoverEvent;
@@ -13,8 +14,6 @@ import org.jetbrains.annotations.NotNull;
 
 public class PluginsCommand implements CommandExecutor {
 
-    private static final String WEBSITE_URL = "https://www.minecraftoffline.net/";
-
     public PluginsCommand(OfflineStore plugin) {
     }
 
@@ -25,7 +24,7 @@ public class PluginsCommand implements CommandExecutor {
                 .append(Component.text("minecraftoffline.net")
                         .color(NamedTextColor.GOLD)
                         .decorate(TextDecoration.UNDERLINED)
-                        .clickEvent(ClickEvent.openUrl(WEBSITE_URL))
+                        .clickEvent(ClickEvent.openUrl(Website.ABOUT))
                         .hoverEvent(HoverEvent.showText(Component.text("Click to open website").color(NamedTextColor.YELLOW))));
 
         sender.sendMessage(message);

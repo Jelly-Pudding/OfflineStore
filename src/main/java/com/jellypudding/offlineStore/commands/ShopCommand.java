@@ -294,7 +294,7 @@ public class ShopCommand implements CommandExecutor, TabCompleter {
         player.sendMessage(Component.text("---- Colour Shop ----").color(NamedTextColor.GOLD));
         player.sendMessage(Component.text("Your tokens: " + currentTokens).color(NamedTextColor.YELLOW));
         if (currentColour != null) {
-             // Display the name, coloured
+             // Display the coloured name
              player.sendMessage(Component.text("Your current colour: ").color(NamedTextColor.YELLOW)
                      .append(Component.text(currentColourName, currentColour)));
         } else {
@@ -530,7 +530,7 @@ public class ShopCommand implements CommandExecutor, TabCompleter {
         player.sendMessage(Component.text("Your tokens: " + currentTokens).color(NamedTextColor.YELLOW));
         player.sendMessage(Component.text("Purchase a custom MOTD message that appears in the server list.").color(NamedTextColor.GRAY));
         player.sendMessage(Component.text("First line is always:").color(NamedTextColor.AQUA));
-        player.sendMessage(Component.text("§6MinecraftOffline.net §8- §cAnarchy Lifesteal Server").color(NamedTextColor.WHITE));
+        player.sendMessage(Component.text(MotdManager.FIRST_LINE).color(NamedTextColor.WHITE));
         player.sendMessage(Component.text("You can customise the second line.").color(NamedTextColor.AQUA));
         player.sendMessage(Component.empty());
 
@@ -577,36 +577,47 @@ public class ShopCommand implements CommandExecutor, TabCompleter {
         player.sendMessage(Component.text("-----------------").color(NamedTextColor.GOLD));
     }
 
-    private void showMotdBuyPreview(Player player, MotdManager motdManager, TokenManager tokenManager, String duration, String message) {
+    // Null when the order is refused. The player has been told why.
+    private Integer motdCost(Player player, MotdManager motdManager, String duration, String message) {
         Map<String, Integer> costs = plugin.getMotdCosts();
-        
+
         if (!costs.containsKey(duration)) {
             player.sendMessage(Component.text("Invalid duration! Use: day, week, or month").color(NamedTextColor.RED));
-            return;
+            return null;
         }
 
         if (!motdManager.isValidMotdMessage(message)) {
             player.sendMessage(Component.text("Invalid MOTD message! ").color(NamedTextColor.RED));
             player.sendMessage(Component.text("• Must be 1-100 characters").color(NamedTextColor.GRAY));
             player.sendMessage(Component.text("• Only letters, numbers, spaces, basic punctuation, and colour codes allowed").color(NamedTextColor.GRAY));
-            return;
+            return null;
         }
 
-        int cost = costs.get(duration);
-        Integer hours = DURATION_HOURS.get(duration);
-        
-        if (hours == null) {
+        if (!DURATION_HOURS.containsKey(duration)) {
             player.sendMessage(Component.text("Invalid duration configuration.").color(NamedTextColor.RED));
-            return;
+            return null;
         }
 
-        int currentTokens = tokenManager.getTokens(player.getUniqueId());
-        String durationDisplay = switch (duration) {
+        return costs.get(duration);
+    }
+
+    private static String durationDisplay(String duration) {
+        return switch (duration) {
             case "day" -> "1 day";
             case "week" -> "1 week";
             case "month" -> "1 month";
             default -> duration;
         };
+    }
+
+    private void showMotdBuyPreview(Player player, MotdManager motdManager, TokenManager tokenManager, String duration, String message) {
+        Integer cost = motdCost(player, motdManager, duration, message);
+        if (cost == null) {
+            return;
+        }
+
+        int currentTokens = tokenManager.getTokens(player.getUniqueId());
+        String durationDisplay = durationDisplay(duration);
 
         String preview = motdManager.getMotdPreview(message);
         
@@ -639,25 +650,8 @@ public class ShopCommand implements CommandExecutor, TabCompleter {
     }
 
     private void buyMotd(Player player, MotdManager motdManager, TokenManager tokenManager, String duration, String message) {
-        Map<String, Integer> costs = plugin.getMotdCosts();
-        
-        if (!costs.containsKey(duration)) {
-            player.sendMessage(Component.text("Invalid duration! Use: day, week, or month").color(NamedTextColor.RED));
-            return;
-        }
-
-        if (!motdManager.isValidMotdMessage(message)) {
-            player.sendMessage(Component.text("Invalid MOTD message! ").color(NamedTextColor.RED));
-            player.sendMessage(Component.text("• Must be 1-100 characters").color(NamedTextColor.GRAY));
-            player.sendMessage(Component.text("• Only letters, numbers, spaces, basic punctuation, and colour codes allowed").color(NamedTextColor.GRAY));
-            return;
-        }
-
-        int cost = costs.get(duration);
-        Integer hours = DURATION_HOURS.get(duration);
-        
-        if (hours == null) {
-            player.sendMessage(Component.text("Invalid duration configuration.").color(NamedTextColor.RED));
+        Integer cost = motdCost(player, motdManager, duration, message);
+        if (cost == null) {
             return;
         }
 
@@ -668,15 +662,11 @@ public class ShopCommand implements CommandExecutor, TabCompleter {
         }
 
         if (tokenManager.removeTokens(player.getUniqueId(), cost)) {
-            boolean success = motdManager.addMotdPurchase(player.getUniqueId(), player.getName(), message, hours);
+            boolean success = motdManager.addMotdPurchase(player.getUniqueId(), player.getName(), message,
+                    DURATION_HOURS.get(duration));
             
             if (success) {
-                String durationDisplay = switch (duration) {
-                    case "day" -> "1 day";
-                    case "week" -> "1 week";
-                    case "month" -> "1 month";
-                    default -> duration;
-                };
+                String durationDisplay = durationDisplay(duration);
                 
                 player.sendMessage(Component.text("Successfully purchased MOTD for " + durationDisplay + "!").color(NamedTextColor.GREEN));
                 player.sendMessage(Component.text("Your message: ").color(NamedTextColor.YELLOW)

@@ -24,10 +24,10 @@ public class MotdManager {
     // The server list is pinged from the network threads and by anyone who likes. A ping must not cost a query.
     private volatile List<ActiveMotd> pingMotds = List.of();
 
-    // Pattern to validate MOTD messages - allow letters, numbers, spaces, basic punctuation, and color codes
+    // A MOTD may hold letters and numbers and spaces and basic punctuation and colour codes.
     private static final Pattern VALID_MOTD_PATTERN = Pattern.compile("^[a-zA-Z0-9\\s&§\\-_.!?,:;()\\[\\]{}\"']+$");
     private static final String DEFAULT_SECOND_LINE = "§bLike minecraftonline except worse";
-    private static final String FIRST_LINE = "§6MinecraftOffline.net §8- §cAnarchy Lifesteal Server";
+    public static final String FIRST_LINE = "§6MinecraftOffline.net §8- §cAnarchy Lifesteal Server";
     
     public MotdManager(OfflineStore plugin) {
         this.plugin = plugin;

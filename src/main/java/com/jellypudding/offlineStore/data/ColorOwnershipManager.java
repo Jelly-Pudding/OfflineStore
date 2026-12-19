@@ -69,7 +69,7 @@ public class ColorOwnershipManager {
             pstmt.setString(1, playerUUID.toString());
             pstmt.setString(2, colorName.toLowerCase()); // Store/check lowercase
             try (ResultSet rs = pstmt.executeQuery()) {
-                return rs.next(); // Returns true if a row exists, false otherwise
+                return rs.next(); // True if a row exists
             }
         } catch (SQLException e) {
             plugin.getLogger().log(Level.SEVERE, "Could not check colour ownership for " + playerUUID + ": " + e.getMessage(), e);

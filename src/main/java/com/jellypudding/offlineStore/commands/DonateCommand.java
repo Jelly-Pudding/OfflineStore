@@ -1,6 +1,7 @@
 package com.jellypudding.offlineStore.commands;
 
 import com.jellypudding.offlineStore.OfflineStore;
+import com.jellypudding.offlineStore.Website;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.event.ClickEvent;
 import net.kyori.adventure.text.event.HoverEvent;
@@ -28,7 +29,7 @@ public class DonateCommand implements CommandExecutor {
         Component link = Component.text("Open the Token Store")
                 .color(NamedTextColor.GREEN)
                 .decorate(TextDecoration.UNDERLINED)
-                .clickEvent(ClickEvent.openUrl("https://www.minecraftoffline.net/tokens/store"))
+                .clickEvent(ClickEvent.openUrl(Website.TOKEN_STORE))
                 .hoverEvent(HoverEvent.showText(Component.text("Click to open in your browser").color(NamedTextColor.YELLOW)));
         sender.sendMessage(link);
 

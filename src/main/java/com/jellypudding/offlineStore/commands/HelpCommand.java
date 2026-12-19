@@ -1,6 +1,7 @@
 package com.jellypudding.offlineStore.commands;
 
 import com.jellypudding.offlineStore.OfflineStore;
+import com.jellypudding.offlineStore.Website;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.event.ClickEvent;
 import net.kyori.adventure.text.event.HoverEvent;
@@ -24,8 +25,6 @@ public class HelpCommand implements TabExecutor {
             "Stats & Reputation"
     };
     private static final int TOTAL_PAGES = PAGE_TITLES.length;
-
-    private static final String WEBSITE_URL = "https://www.minecraftoffline.net";
 
     private final OfflineStore plugin;
 
@@ -147,7 +146,7 @@ public class HelpCommand implements TabExecutor {
                 .append(Component.text("Website")
                         .color(NamedTextColor.GREEN)
                         .decorate(TextDecoration.UNDERLINED)
-                        .clickEvent(ClickEvent.openUrl(WEBSITE_URL))
+                        .clickEvent(ClickEvent.openUrl(Website.HOME))
                         .hoverEvent(HoverEvent.showText(Component.text("Click to open minecraftoffline.net").color(NamedTextColor.YELLOW)))));
     }
 
